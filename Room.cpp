@@ -14,6 +14,7 @@ Room::Room(int type) {
     turn = 0;
     cleared = false;
     rewardTaken = false;
+    pendingAttack = false;  // 처음에는 예약된 공격이 없음
 
     // 원소와 관계없이 같은 방 구조 4개 중 하나를 뽑는다.
     const int layoutIndex = rand() % 4;
@@ -74,13 +75,51 @@ void Room::movePlayer(Player& player, int dx, int dy, int steps) {
 }
 
 void Room::moveForKey(Player& player, int key, bool shift) {
-    int steps = shift ? 2 : 1;
-    if (key == 'w') movePlayer(player, 0, -1, steps);
-    if (key == 's') movePlayer(player, 0, 1, steps);
-    if (key == 'a') movePlayer(player, -1, 0, steps);
-    if (key == 'd') movePlayer(player, 1, 0, steps);
-}
+    int dx = 0;  // 가로 이동 방향
+    int dy = 0;  // 세로 이동 방향
 
+    if (key == 'w') dy = -1;
+    if (key == 's') dy = 1;
+    if (key == 'a') dx = -1;
+    if (key == 'd') dx = 1;
+
+    // 이동 키가 아니면 종료
+    if (dx == 0 && dy == 0) return;
+
+    // 번개: 전투 중에는 장애물을 만날 때까지 이동
+    if (element == LIGHTNING && !cleared) {
+        player.dx = dx;
+        player.dy = dy;
+
+        while (true) {
+            int nx = player.x + dx;  // 다음 가로 위치
+            int ny = player.y + dy;  // 다음 세로 위치
+
+            // 벽이면 이동하지 않고 정지
+            if (isWall(nx, ny)) break;
+
+            int target = monsterAt(nx, ny);
+
+            player.x = nx;
+            player.y = ny;
+
+            // 몬스터가 있으면 처치하고 그 위치에서 정지
+            if (target != -1) {
+                monsters[target].hp = 0;
+                player.heal(player.healOnHit);
+                break;
+            }
+        }
+
+        return;
+    }
+
+    // 다른 방 또는 클리어한 방에서는 기존 이동 사용
+    int steps = 1;
+    if (shift) steps = 2;
+
+    movePlayer(player, dx, dy, steps);
+}
 bool Room::inAttackRange(const Player& player, int x, int y) const {
     if (isWall(x, y)) return false;
     x -= player.x;
@@ -93,17 +132,43 @@ bool Room::inAttackRange(const Player& player, int x, int y) const {
 }
 
 void Room::playerAttack(Player& player, string& message) {
-    int hits = 0;
+    int hits = 0;     // 명중한 몬스터 수
+    int avoided = 0;  // 회피한 몬스터 수
+    int damage = player.attack;
+
+    // 물: 플레이어가 주는 피해를 2/3로 줄인다.
+    if (element == WATER) {
+        damage = damage * 2 / 3;
+    }
+
     for (int i = 0; i < static_cast<int>(monsters.size()); i++) {
         Monster& m = monsters[i];
-        if (m.hp <= 0) continue;
+
+        if (m.hp <= 0) continue;  // 죽은 몬스터는 제외
         if (!inAttackRange(player, m.x, m.y)) continue;
-        m.hp -= player.attack;
+
+        // 바람: 0~99 중 0~29가 나오면 회피한다.
+        if (element == WIND && rand() % 100 < 30) {
+            avoided++;
+            continue;
+        }
+
+        m.hp -= damage;
         if (m.hp < 0) m.hp = 0;
-        player.heal(player.healOnHit);
+
+        // 피해를 주었을 때만 명중 회복 적용
+        if (damage > 0) {
+            player.heal(player.healOnHit);
+        }
+
         hits++;
     }
+
     message += "공격 명중: " + to_string(hits) + "마리. ";
+
+    if (avoided > 0) {
+        message += "회피: " + to_string(avoided) + "마리. ";
+    }
 }
 
 void Room::monsterTurn(Player& player) {
@@ -140,26 +205,93 @@ void Room::monsterTurn(Player& player) {
     }
 }
 
-void Room::playTurn(Player& player, int key, string& message, bool shift) {
-    if (key != 'w' && key != 's' && key != 'a' && key != 'd' && key != ' ')
+void Room::playTurn(Player& player, int key,
+    string& message, bool shift) {
+
+    // 이동과 공격 이외의 키는 턴을 진행하지 않는다.
+    if (key != 'w' && key != 's' &&
+        key != 'a' && key != 'd' && key != ' ') {
         return;
+    }
+
     turn++;
     message = "";
-    // 한 번의 입력은 이동과 공격 중 하나만 실행한다.
+
+    // 클리어한 방에서는 이동만 처리한다.
+    if (cleared) {
+        if (key != ' ') {
+            moveForKey(player, key, shift);
+        }
+        return;
+    }
+
+    // 이전 턴에 예약한 공격을 따로 기억한다.
+    bool attackNow = pendingAttack;
+    pendingAttack = false;
+
+    // 이번 입력 처리
     if (key == ' ') {
-        if (!cleared) playerAttack(player, message);
-    } else {
+        if (element == ICE) {
+            // 얼음 방에서는 이번 공격을 다음 턴으로 예약
+            pendingAttack = true;
+            message += "공격 예약. ";
+        }
+        else {
+            playerAttack(player, message);
+        }
+    }
+    else {
         moveForKey(player, key, shift);
     }
 
+    // 얼음: 이동까지 끝난 현재 위치와 방향에서 공격
+    if (attackNow) {
+        playerAttack(player, message);
+    }
+
+    // 불: 전투 중 진행한 한 턴마다 체력 2 감소
+    if (element == FIRE) {
+        player.takeDamage(2);
+        message += "불 피해 2. ";
+    }
+
+    // 플레이어가 죽었으면 남은 처리를 하지 않는다.
+    if (player.hp <= 0) return;
+
+    // 몬스터를 모두 처치했는지 확인
     if (livingCount() == 0) {
-        if (!cleared) {
-            message += "방 클리어!";
-            // 보스를 제외한 원소 방의 클리어 기록
-            if (element != BOSS) { player.clearedRooms[element] = true; }
-        }
         cleared = true;
+        pendingAttack = false;
+
+        player.heal(5);  // 방 클리어 시 체력 5 회복
+
+        if (element != BOSS) {
+            player.clearedRooms[element] = true;
+        }
+
+        message += "방 클리어! 체력 5 회복. ";
         return;
     }
+
+    // 살아 있는 몬스터들이 이동하거나 공격한다.
     monsterTurn(player);
+
+    if (player.hp <= 0) return;
+
+    // 풀: 살아 있는 몬스터의 체력 2 회복
+    if (element == GRASS) {
+        for (int i = 0; i < static_cast<int>(monsters.size()); i++) {
+            Monster& m = monsters[i];
+
+            if (m.hp <= 0) continue;  // 죽은 몬스터는 부활하지 않음
+
+            m.hp += 2;
+
+            if (m.hp > m.maxHp) {
+                m.hp = m.maxHp;
+            }
+        }
+
+        message += "몬스터 체력 2 회복. ";
+    }
 }

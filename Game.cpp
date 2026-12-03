@@ -216,7 +216,7 @@ void playGame() {
 void showTutorial() {
     clearScreen();
     cout << "  [ Text_Roomaker_2 - 튜토리얼 ]\n\n";
-    cout << "  방의 원소는 보상 룬을 정합니다. 모든 원소에서 이동과 공격 규칙은 같습니다.\n";
+    cout << "  방의 원소는 보상 룬과 전투 효과를 결정합니다.\n";
     cout << "  방향키/WASD: 이동과 방향 전환 / Shift+이동: 2칸(1턴) / Space: 공격\n";
     cout << "  이동 또는 공격 1회 = 1턴. 메뉴 조작은 턴을 소모하지 않습니다.\n";
     cout << "  벽이나 적에 막혀도 방향은 바뀌고 턴이 진행됩니다.\n\n";
