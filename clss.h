@@ -1,9 +1,8 @@
 #pragma once  // 이 헤더 파일이 하나의 cpp에서 중복으로 포함되는 것을 방지
 #include <string>  // 문자열 자료형인 std::string을 사용하기 위해 포함
 #include <vector>  // 크기가 변하는 배열인 std::vector를 사용하기 위해 포함
-#include "struct.h"  // 직접 작성한 구조체 정의를 가져옴
 
-enum Element { FIRE, WATER, WIND, LIGHTNING, GRASS, ICE, BOSS };  // 원소 이름에 순서대로 0~6 부여
+enum Element { FIRE, WATER, WIND, LIGHTNING, GRASS, ICE, BOSS, NORMAL };
 
 class Player {  // 플레이어의 정보와 기능을 묶는 클래스 정의 시작
 public:  // 아래 변수와 함수에 클래스 외부에서도 접근할 수 있도록 설정
@@ -45,6 +44,8 @@ public:  // 아래 변수와 함수에 클래스 외부에서도 접근할 수 �
     bool cleared;  // 현재 방의 클리어 여부 저장
     bool rewardTaken;  // 현재 방의 보상을 이미 받았는지 저장
     bool pendingAttack;  // 얼음 방에서 다음 턴에 실행할 공격이 있는지
+    bool bossWarning = false;     // 보스 공격을 예고하고 있는지
+    bool bossHorizontal = true;   // true: 가로 공격, false: 세로 공격
 
     Room(int type);  // 생성자 선언: type으로 받은 원소 번호를 사용해 방을 생성
     bool isWall(int x, int y) const;  // 해당 좌표가 벽이거나 맵 밖이면 true 반환, 방 상태는 변경하지 않음
@@ -56,6 +57,7 @@ public:  // 아래 변수와 함수에 클래스 외부에서도 접근할 수 �
     void playerAttack(Player& player, std::string& message);  // 플레이어 공격 처리, 실제 플레이어와 전달받은 메시지를 변경할 수 있음
     void monsterTurn(Player& player);  // 몬스터들의 이동·공격 처리, 공격 시 실제 플레이어의 체력을 변경할 수 있음
     void playTurn(Player& player, int key, std::string& message, bool shift = false);  // 입력에 따라 한 턴 진행, shift 생략 시 false
+    bool inBossAttackRange(int x, int y) const;  // 보스의 직선 공격 범위인지 확인
 };  // Room 클래스 정의 끝
 
 std::string elementName(int element);  // 원소 번호를 받아 원소 이름 문자열을 반환하는 일반 함수 선언

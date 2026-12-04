@@ -10,11 +10,6 @@ void setupConsole() {
 
 }
 
-void clearScreen() {
-    // 첫 버전은 읽기 쉬운 화면 전체 지우기 방식. 입력이 있을 때만 호출한다.
-    std::system("cls");
-}
-
 KeyInput readInput() {
     // Shift는 나중에 따로 조회하지 않고, 방향키가 눌린 순간의 상태를 읽는다.
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
@@ -39,7 +34,4 @@ KeyInput readInput() {
     }
     return {27, false};
 }
-
-// 메뉴는 Shift 여부와 무관하게 방향만 사용한다.
-int readKey() { return readInput().key; }
 

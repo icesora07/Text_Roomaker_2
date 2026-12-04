@@ -4,8 +4,8 @@
 using namespace std;
 
 string elementName(int element) {
-    string names[7] = { "불", "물", "바람", "번개", "풀", "얼음", "보스" };
-    if (element < 0 || element > 6) return "없음";
+    string names[8] = { "불", "물", "바람", "번개", "풀", "얼음", "보스", "일반" };
+    if (element < 0 || element > NORMAL) return "없음";
     return names[element];
 }
 
@@ -171,10 +171,53 @@ void Room::playerAttack(Player& player, string& message) {
     }
 }
 
+// 보스와 같은 행 또는 열에 있는지 확인한다.
+bool Room::inBossAttackRange(int x, int y) const {
+    if (element != BOSS) return false;
+
+    for (int i = 0; i < static_cast<int>(monsters.size()); i++) {
+        const Monster& boss = monsters[i];
+
+        if (boss.hp <= 0) continue;
+
+        if (bossHorizontal) {
+            return y == boss.y;  // 가로 공격: 세로 좌표가 같음
+        }
+        else {
+            return x == boss.x;  // 세로 공격: 가로 좌표가 같음
+        }
+    }
+    return false;
+}
+
 void Room::monsterTurn(Player& player) {
     for (int i = 0; i < static_cast<int>(monsters.size()); i++) {
         Monster& m = monsters[i];
         if (m.hp <= 0 || player.hp <= 0) continue;
+        // 보스 전용 패턴
+        if (element == BOSS) {
+            // 2, 5, 8...턴: 다음 턴 공격을 예고한다.
+            if (turn % 3 == 2) {
+                bossWarning = true;
+                // 예고한 턴에는 이동과 근접 공격을 하지 않는다.
+                continue;
+            }
+            // 3, 6, 9...턴: 예고한 공격을 실행한다.
+            if (turn % 3 == 0) {
+                if (inBossAttackRange(player.x, player.y)) {
+                    int damage = m.attack - player.defense;
+
+                    if (damage < 1) damage = 1;
+
+                    player.takeDamage(damage);
+                }
+                bossWarning = false;
+                // 다음 공격 방향을 반대로 바꾼다.
+                bossHorizontal = !bossHorizontal;
+                // 패턴 공격을 한 턴에는 추가로 이동·근접 공격하지 않는다.
+                continue;
+            }
+        }
         int distance = abs(player.x - m.x) + abs(player.y - m.y);
         if (distance == 1) {
             int damage = m.attack - player.defense;
@@ -265,7 +308,8 @@ void Room::playTurn(Player& player, int key,
 
         player.heal(5);  // 방 클리어 시 체력 5 회복
 
-        if (element != BOSS) {
+        // 수집 대상인 6가지 원소 방만 기록
+        if (element >= FIRE && element <= ICE) {
             player.clearedRooms[element] = true;
         }
 
