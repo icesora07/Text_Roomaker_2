@@ -16,8 +16,8 @@ Room::Room(int type) {
     rewardTaken = false;
     pendingAttack = false;  // 처음에는 예약된 공격이 없음
 
-    // 원소와 관계없이 같은 방 구조 4개 중 하나를 뽑는다.
-    const int layoutIndex = rand() % 4;
+    // 방 구조 10개 중 하나를 무작위로 선택
+    const int layoutIndex = rand() % 10;
     for (int y = 0; y < HEIGHT; y++) map.push_back(ROOM_MAPS[layoutIndex][y]);
 
     int count = 4;

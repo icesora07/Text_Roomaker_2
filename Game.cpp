@@ -21,7 +21,7 @@ void printMapChar(char tile) {
 
     int color = 7;  // 기본 색상: 회색
 
-    if (tile == 'M' || tile == 'B') {
+    if (tile == 'M' || tile == 'B' || tile == 'X') {
         color = 12;       // 몬스터: 밝은 빨강
     }
     else if (tile == '@') {
@@ -304,7 +304,7 @@ void playGame() {
         if (room.element == BOSS) {
             drawGame(player, room, "보스 처치! Text_Roomaker_2 클리어!");
             cout << "  아무 키를 누르면 타이틀로 돌아갑니다.\n";
-            readInput().key;
+            readInput();
             return;
         }
 
@@ -334,7 +334,7 @@ void playGame() {
     }
     drawGame(player, room, "체력이 0이 되었습니다. GAME OVER");
     cout << "  아무 키를 누르면 타이틀로 돌아갑니다.\n";
-    readInput().key;
+    readInput();
 }
 
 void showTutorial() {
@@ -351,7 +351,7 @@ void showTutorial() {
     cout << "  룬은 소모되지 않습니다. 여섯 종류를 모으면 합성 룬이 추가됩니다.\n";
     cout << "  합성 룬으로 보스 방을 열고 보스를 처치하세요!\n\n";
     cout << "  아무 키: 돌아가기\n";
-    readInput().key;
+    readInput();
 }
 
 int titleMenu() {
