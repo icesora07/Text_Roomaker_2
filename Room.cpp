@@ -305,6 +305,7 @@ void Room::playTurn(Player& player, int key,
     if (livingCount() == 0) {
         cleared = true;
         pendingAttack = false;
+        bossWarning = false;
 
         player.heal(5);  // 방 클리어 시 체력 5 회복
 
